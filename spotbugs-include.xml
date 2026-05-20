@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SpotBugs include filter — defines which bug patterns to enforce.
+  Only HIGH priority bugs matching these categories will fail the build.
+-->
+<FindBugsFilter>
+    <Match>
+        <!-- Security: SQL injection, serialization issues -->
+        <Bug category="SECURITY"/>
+    </Match>
+    <Match>
+        <!-- Correctness: null deref, bad casts, etc. -->
+        <Bug category="CORRECTNESS"/>
+    </Match>
+    <Match>
+        <!-- Performance issues at HIGH priority only -->
+        <Bug category="PERFORMANCE" rank="1" />
+    </Match>
+</FindBugsFilter>

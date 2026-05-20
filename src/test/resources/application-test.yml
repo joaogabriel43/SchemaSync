@@ -1,0 +1,30 @@
+spring:
+  datasource:
+    # Testcontainers dynamic URL — overridden by @DynamicPropertySource in test classes
+    url: jdbc:tc:postgresql:15:///schemasync_test?TC_REUSABLE=false
+    driver-class-name: org.testcontainers.jdbc.ContainerDatabaseDriver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    clean-on-validation-error: false
+
+# P6Spy — enabled for integration tests to detect N+1 queries
+decorator:
+  datasource:
+    p6spy:
+      enable-logging: true
+      logging: slf4j
+      log-filter:
+        pattern: '.*'
+
+logging:
+  level:
+    com.schemasync: DEBUG
+    org.flywaydb: DEBUG
+    p6spy: INFO
