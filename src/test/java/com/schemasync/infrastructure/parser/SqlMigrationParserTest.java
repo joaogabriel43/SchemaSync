@@ -12,7 +12,7 @@ import java.io.IOException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.Path;
+import java.nio.file.Paths;
 
 import static org.assertj.core.api.Assertions.*;
 
@@ -37,7 +37,11 @@ class SqlMigrationParserTest {
     private String loadSql(String filename) throws IOException {
         URL resource = getClass().getClassLoader().getResource("migrations/" + filename);
         assertThat(resource).isNotNull();
-        return Files.readString(Path.of(resource.getPath()), StandardCharsets.UTF_8);
+        try {
+            return Files.readString(Paths.get(resource.toURI()), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            throw new IOException("Failed to load SQL fixture: " + filename, e);
+        }
     }
 
     private Migration buildMigration(String version, String sql) {

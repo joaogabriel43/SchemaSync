@@ -7,13 +7,12 @@ import net.sf.jsqlparser.statement.Statements;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -45,13 +44,17 @@ class DestructiveOperationDetectorTest {
         assertThat(resource)
                 .as("SQL fixture file 'migrations/%s' must exist in test resources", filename)
                 .isNotNull();
-        return Files.readString(Path.of(resource.getPath()), StandardCharsets.UTF_8);
+        try {
+            return Files.readString(Paths.get(resource.toURI()), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            throw new IOException("Cannot load SQL fixture: " + filename, e);
+        }
     }
 
     /**
      * Parses a SQL string into a list of JSQLParser Statements.
      */
-    private List<net.sf.jsqlparser.statement.Statement> parse(String sql) throws Exception {
+    private List<net.sf.jsqlparser.statement.Statement> parseStatements(String sql) throws Exception {
         Statements stmts = CCJSqlParserUtil.parseStatements(sql);
         return stmts.getStatements();
     }
@@ -62,7 +65,7 @@ class DestructiveOperationDetectorTest {
     @DisplayName("DROP TABLE → produces exactly one BREAKING violation")
     void dropTable_shouldProduceOneBreakingViolation() throws Exception {
         String sql = loadSql("drop_table.sql");
-        List<RiskViolation> violations = detector.detect(parse(sql));
+        List<RiskViolation> violations = detector.detect(parseStatements(sql));
 
         assertThat(violations).hasSize(1);
 
@@ -80,7 +83,7 @@ class DestructiveOperationDetectorTest {
     @DisplayName("ALTER TABLE ... DROP COLUMN → produces exactly one BREAKING violation")
     void dropColumn_shouldProduceOneBreakingViolation() throws Exception {
         String sql = loadSql("drop_column.sql");
-        List<RiskViolation> violations = detector.detect(parse(sql));
+        List<RiskViolation> violations = detector.detect(parseStatements(sql));
 
         assertThat(violations).hasSize(1);
 
@@ -98,7 +101,7 @@ class DestructiveOperationDetectorTest {
     @DisplayName("TRUNCATE TABLE → produces exactly one WARNING violation")
     void truncateTable_shouldProduceOneWarningViolation() throws Exception {
         String sql = loadSql("truncate_table.sql");
-        List<RiskViolation> violations = detector.detect(parse(sql));
+        List<RiskViolation> violations = detector.detect(parseStatements(sql));
 
         assertThat(violations).hasSize(1);
 
@@ -116,7 +119,7 @@ class DestructiveOperationDetectorTest {
     @DisplayName("ALTER TABLE ... ADD COLUMN → produces zero violations")
     void addColumn_shouldProduceNoViolations() throws Exception {
         String sql = loadSql("safe_add_column.sql");
-        List<RiskViolation> violations = detector.detect(parse(sql));
+        List<RiskViolation> violations = detector.detect(parseStatements(sql));
 
         assertThat(violations).isEmpty();
     }
@@ -125,7 +128,7 @@ class DestructiveOperationDetectorTest {
     @DisplayName("CREATE TABLE → produces zero violations")
     void createTable_shouldProduceNoViolations() throws Exception {
         String sql = loadSql("safe_create_table.sql");
-        List<RiskViolation> violations = detector.detect(parse(sql));
+        List<RiskViolation> violations = detector.detect(parseStatements(sql));
 
         assertThat(violations).isEmpty();
     }
@@ -136,7 +139,7 @@ class DestructiveOperationDetectorTest {
     @DisplayName("Mixed operations → detects exactly 3 violations (2 BREAKING + 1 WARNING)")
     void mixedOperations_shouldDetectCorrectViolations() throws Exception {
         String sql = loadSql("mixed_operations.sql");
-        List<RiskViolation> violations = detector.detect(parse(sql));
+        List<RiskViolation> violations = detector.detect(parseStatements(sql));
 
         assertThat(violations).hasSize(3);
 
@@ -155,7 +158,7 @@ class DestructiveOperationDetectorTest {
     @DisplayName("Mixed operations → DROP TABLE is BREAKING at correct statement index")
     void mixedOperations_dropTableAtCorrectIndex() throws Exception {
         String sql = loadSql("mixed_operations.sql");
-        List<RiskViolation> violations = detector.detect(parse(sql));
+        List<RiskViolation> violations = detector.detect(parseStatements(sql));
 
         // In mixed_operations.sql: CREATE(0), DROP TABLE(1), TRUNCATE(2), DROP COLUMN(3), ADD COLUMN(4), CREATE INDEX(5)
         RiskViolation dropTable = violations.stream()
@@ -171,7 +174,7 @@ class DestructiveOperationDetectorTest {
     @DisplayName("Mixed operations → TRUNCATE is WARNING at correct statement index")
     void mixedOperations_truncateAtCorrectIndex() throws Exception {
         String sql = loadSql("mixed_operations.sql");
-        List<RiskViolation> violations = detector.detect(parse(sql));
+        List<RiskViolation> violations = detector.detect(parseStatements(sql));
 
         RiskViolation truncate = violations.stream()
                 .filter(v -> v.severity() == Severity.WARNING)
@@ -186,7 +189,7 @@ class DestructiveOperationDetectorTest {
     @DisplayName("Mixed operations → DROP COLUMN is BREAKING at correct statement index")
     void mixedOperations_dropColumnAtCorrectIndex() throws Exception {
         String sql = loadSql("mixed_operations.sql");
-        List<RiskViolation> violations = detector.detect(parse(sql));
+        List<RiskViolation> violations = detector.detect(parseStatements(sql));
 
         RiskViolation dropColumn = violations.stream()
                 .filter(v -> v.severity() == Severity.BREAKING)
@@ -219,7 +222,7 @@ class DestructiveOperationDetectorTest {
     @DisplayName("Returned violation list is immutable")
     void returnedList_shouldBeImmutable() throws Exception {
         String sql = loadSql("drop_table.sql");
-        List<RiskViolation> violations = detector.detect(parse(sql));
+        List<RiskViolation> violations = detector.detect(parseStatements(sql));
 
         assertThatExceptionOfType(UnsupportedOperationException.class)
                 .isThrownBy(() -> violations.add(null));

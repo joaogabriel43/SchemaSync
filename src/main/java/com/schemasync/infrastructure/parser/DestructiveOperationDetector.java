@@ -5,6 +5,7 @@ import com.schemasync.domain.model.Severity;
 import net.sf.jsqlparser.statement.Statement;
 import net.sf.jsqlparser.statement.alter.Alter;
 import net.sf.jsqlparser.statement.alter.AlterExpression;
+import net.sf.jsqlparser.statement.alter.AlterOperation;
 import net.sf.jsqlparser.statement.drop.Drop;
 import net.sf.jsqlparser.statement.truncate.Truncate;
 
@@ -135,7 +136,7 @@ public class DestructiveOperationDetector {
      * Returns {@code true} if the alter expression represents a DROP COLUMN operation.
      */
     private boolean isDropColumn(AlterExpression expression) {
-        return expression.getOperation() == AlterExpression.AlterOperation.DROP
+        return expression.getOperation() == AlterOperation.DROP
                 && expression.getColumnName() != null;
     }
 
