@@ -19,8 +19,9 @@ public interface MigrationParser {
      * a {@link MigrationAnalysis} with any risk violations found.
      *
      * @param migration the migration to analyse; must not be {@code null}
+     * @param rowCount  estimated number of rows in the affected table(s)
      * @return analysis result, never {@code null}; violations list is empty if the migration is safe
      * @throws MigrationParseException if the SQL cannot be parsed
      */
-    MigrationAnalysis parse(Migration migration);
+    MigrationAnalysis parse(Migration migration, long rowCount);
 }

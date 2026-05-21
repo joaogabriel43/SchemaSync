@@ -7,6 +7,11 @@ export interface AuthResponse {
   token: string;
 }
 
+export interface AuthCredentials {
+  username: string;
+  password: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -15,13 +20,13 @@ export class AuthService {
 
   constructor(private http: HttpClient) {}
 
-  login(credentials: any): Observable<AuthResponse> {
+  login(credentials: AuthCredentials): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/login`, credentials).pipe(
       tap(res => this.setToken(res.token))
     );
   }
 
-  register(credentials: any): Observable<AuthResponse> {
+  register(credentials: AuthCredentials): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/register`, credentials).pipe(
       tap(res => this.setToken(res.token))
     );

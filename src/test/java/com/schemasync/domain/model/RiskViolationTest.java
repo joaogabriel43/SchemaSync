@@ -22,7 +22,7 @@ class RiskViolationTest {
     @DisplayName("Constructor validates non-null fields")
     void constructor_nullOriginalSql_shouldThrow() {
         assertThatNullPointerException()
-                .isThrownBy(() -> new RiskViolation(0, null, Severity.BREAKING, "desc"))
+                .isThrownBy(() -> new RiskViolation(0, null, Severity.BREAKING, "desc", 10L))
                 .withMessageContaining("originalSql");
     }
 
@@ -30,7 +30,7 @@ class RiskViolationTest {
     @DisplayName("Constructor validates non-null severity")
     void constructor_nullSeverity_shouldThrow() {
         assertThatNullPointerException()
-                .isThrownBy(() -> new RiskViolation(0, "DROP TABLE t", null, "desc"))
+                .isThrownBy(() -> new RiskViolation(0, "DROP TABLE t", null, "desc", 10L))
                 .withMessageContaining("severity");
     }
 
@@ -38,7 +38,7 @@ class RiskViolationTest {
     @DisplayName("Constructor validates non-null description")
     void constructor_nullDescription_shouldThrow() {
         assertThatNullPointerException()
-                .isThrownBy(() -> new RiskViolation(0, "DROP TABLE t", Severity.BREAKING, null))
+                .isThrownBy(() -> new RiskViolation(0, "DROP TABLE t", Severity.BREAKING, null, 10L))
                 .withMessageContaining("description");
     }
 
@@ -46,16 +46,16 @@ class RiskViolationTest {
     @DisplayName("Constructor rejects negative statementIndex")
     void constructor_negativeIndex_shouldThrow() {
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> new RiskViolation(-1, "DROP TABLE t", Severity.BREAKING, "desc"))
+                .isThrownBy(() -> new RiskViolation(-1, "DROP TABLE t", Severity.BREAKING, "desc", 10L))
                 .withMessageContaining("statementIndex must be >= 0");
     }
 
     @Test
     @DisplayName("isBreaking() returns true only for BREAKING severity")
     void isBreaking_shouldReturnTrueOnlyForBreaking() {
-        var breaking = new RiskViolation(0, "DROP TABLE t", Severity.BREAKING, "desc");
-        var warning  = new RiskViolation(0, "TRUNCATE t",   Severity.WARNING,  "desc");
-        var info     = new RiskViolation(0, "SELECT 1",     Severity.INFO,     "desc");
+        var breaking = new RiskViolation(0, "DROP TABLE t", Severity.BREAKING, "desc", 10L);
+        var warning  = new RiskViolation(0, "TRUNCATE t",   Severity.WARNING,  "desc", 10L);
+        var info     = new RiskViolation(0, "SELECT 1",     Severity.INFO,     "desc", 10L);
 
         assertThat(breaking.isBreaking()).isTrue();
         assertThat(warning.isBreaking()).isFalse();
@@ -65,8 +65,8 @@ class RiskViolationTest {
     @Test
     @DisplayName("isWarning() returns true only for WARNING severity")
     void isWarning_shouldReturnTrueOnlyForWarning() {
-        var breaking = new RiskViolation(0, "DROP TABLE t", Severity.BREAKING, "desc");
-        var warning  = new RiskViolation(0, "TRUNCATE t",   Severity.WARNING,  "desc");
+        var breaking = new RiskViolation(0, "DROP TABLE t", Severity.BREAKING, "desc", 10L);
+        var warning  = new RiskViolation(0, "TRUNCATE t",   Severity.WARNING,  "desc", 10L);
 
         assertThat(warning.isWarning()).isTrue();
         assertThat(breaking.isWarning()).isFalse();
@@ -75,8 +75,8 @@ class RiskViolationTest {
     @Test
     @DisplayName("Two RiskViolations with same fields are equal (record equality)")
     void equality_sameFields_shouldBeEqual() {
-        var v1 = new RiskViolation(0, "DROP TABLE t", Severity.BREAKING, "desc");
-        var v2 = new RiskViolation(0, "DROP TABLE t", Severity.BREAKING, "desc");
+        var v1 = new RiskViolation(0, "DROP TABLE t", Severity.BREAKING, "desc", 10L);
+        var v2 = new RiskViolation(0, "DROP TABLE t", Severity.BREAKING, "desc", 10L);
 
         assertThat(v1).isEqualTo(v2);
         assertThat(v1).hasSameHashCodeAs(v2);
@@ -93,11 +93,12 @@ class RiskViolationTest {
     void property_constructionWithValidIndex(
             @ForAll @IntRange(min = 0, max = 10_000) int index,
             @ForAll @NotEmpty String sql,
-            @ForAll @NotEmpty String description
+            @ForAll @NotEmpty String description,
+            @ForAll @LongRange(min = 0, max = 10_000_000) long lockTime
     ) {
         for (Severity severity : Severity.values()) {
             assertThatNoException()
-                    .isThrownBy(() -> new RiskViolation(index, sql, severity, description));
+                    .isThrownBy(() -> new RiskViolation(index, sql, severity, description, lockTime));
         }
     }
 
@@ -111,9 +112,10 @@ class RiskViolationTest {
             @ForAll @IntRange(min = 0) int index,
             @ForAll @NotEmpty String sql,
             @ForAll Severity severity,
-            @ForAll @NotEmpty String description
+            @ForAll @NotEmpty String description,
+            @ForAll @LongRange(min = 0, max = 10_000_000) long lockTime
     ) {
-        var violation = new RiskViolation(index, sql, severity, description);
+        var violation = new RiskViolation(index, sql, severity, description, lockTime);
 
         // At most one of isBreaking / isWarning can be true
         assertThat(violation.isBreaking() && violation.isWarning()).isFalse();
@@ -128,9 +130,10 @@ class RiskViolationTest {
             @ForAll @IntRange(min = 0) int index,
             @ForAll @NotEmpty String sql,
             @ForAll Severity severity,
-            @ForAll @NotEmpty String description
+            @ForAll @NotEmpty String description,
+            @ForAll @LongRange(min = 0, max = 10_000_000) long lockTime
     ) {
-        var violation = new RiskViolation(index, sql, severity, description);
+        var violation = new RiskViolation(index, sql, severity, description, lockTime);
         assertThat(violation.severity()).isEqualTo(severity);
     }
 }

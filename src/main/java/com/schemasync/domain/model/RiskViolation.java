@@ -17,7 +17,8 @@ public record RiskViolation(
         int statementIndex,
         String originalSql,
         Severity severity,
-        String description
+        String description,
+        long estimatedLockTimeMs
 ) {
 
     /**

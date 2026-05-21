@@ -37,25 +37,26 @@ public class AnalyzeMigrationUseCase {
      * Executes the use case: load a migration by id and analyse it.
      *
      * @param migrationId the UUID of the migration to analyse
+     * @param rowCount    the estimated number of rows in the affected table
      * @return {@link MigrationAnalysis} with all risk violations
      * @throws MigrationNotFoundException if no migration exists with the given id
      */
-    public MigrationAnalysis execute(UUID migrationId) {
+    public MigrationAnalysis execute(UUID migrationId, long rowCount) {
         Objects.requireNonNull(migrationId, "migrationId must not be null");
 
         Migration migration = migrationRepository.findById(migrationId)
                 .orElseThrow(() -> new MigrationNotFoundException(migrationId));
 
-        return analysisService.analyse(migration);
+        return analysisService.analyse(migration, rowCount);
     }
 
     /**
      * Convenience overload: directly analyse a {@link Migration} object
      * without requiring prior persistence.
      */
-    public MigrationAnalysis execute(Migration migration) {
+    public MigrationAnalysis execute(Migration migration, long rowCount) {
         Objects.requireNonNull(migration, "migration must not be null");
-        return analysisService.analyse(migration);
+        return analysisService.analyse(migration, rowCount);
     }
 
     // ── Inner exception ───────────────────────────────────────────────────

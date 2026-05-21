@@ -25,15 +25,16 @@ public class MigrationAnalysisService {
      * Analyses the given migration script for risk violations.
      *
      * @param migration the migration to analyse; must not be {@code null}
+     * @param rowCount  estimated number of rows in the affected table(s)
      * @return a {@link MigrationAnalysis} containing all violations found
      * @throws IllegalArgumentException if the migration script is blank
      */
-    public MigrationAnalysis analyse(Migration migration) {
+    public MigrationAnalysis analyse(Migration migration, long rowCount) {
         Objects.requireNonNull(migration, "migration must not be null");
         if (migration.getScript() == null || migration.getScript().isBlank()) {
             throw new IllegalArgumentException(
                     "Migration script must not be blank: " + migration.getId());
         }
-        return migrationParser.parse(migration);
+        return migrationParser.parse(migration, rowCount);
     }
 }

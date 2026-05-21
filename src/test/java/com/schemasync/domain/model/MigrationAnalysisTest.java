@@ -21,7 +21,7 @@ class MigrationAnalysisTest {
     private static final UUID MIGRATION_ID = UUID.randomUUID();
 
     private static RiskViolation violation(Severity severity) {
-        return new RiskViolation(0, "SOME SQL", severity, "Test violation");
+        return new RiskViolation(0, "SOME SQL", severity, "Test violation", 10L);
     }
 
     // ── Constructor validation ─────────────────────────────────────────────
@@ -164,7 +164,7 @@ class MigrationAnalysisTest {
         if (severity == Severity.INFO) return; // INFO alone → safe is debatable, skip
 
         var analysis = new MigrationAnalysis(UUID.randomUUID(), List.of(
-                new RiskViolation(0, "SQL", severity, "desc")
+                new RiskViolation(0, "SQL", severity, "desc", 10L)
         ));
 
         assertThat(analysis.isSafe()).isFalse();

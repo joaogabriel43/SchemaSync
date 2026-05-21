@@ -3,10 +3,15 @@ spring:
     name: schemasync
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/schemasync
-    username: schemasync
-    password: schemasync
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/schemasync}
+    username: ${DB_USERNAME:schemasync}
+    password: ${DB_PASSWORD:schemasync}
     driver-class-name: org.postgresql.Driver
+
+  servlet:
+    multipart:
+      max-file-size: 1MB
+      max-request-size: 1MB
 
   jpa:
     hibernate:
@@ -24,6 +29,13 @@ spring:
     baseline-on-migrate: false
     validate-on-migrate: true
     out-of-order: false
+
+jwt:
+  secret: ${JWT_SECRET}
+  expiration: ${JWT_EXPIRATION_MS:86400000}
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
 
 management:
   endpoints:

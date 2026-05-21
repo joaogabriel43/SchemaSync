@@ -60,4 +60,17 @@ public record MigrationAnalysis(
                 .filter(v -> v.severity() == severity)
                 .count();
     }
+
+    /**
+     * Returns the highest severity among all violations, or INFO if none.
+     */
+    public Severity overallSeverity() {
+        if (hasBreakingChanges()) {
+            return Severity.BREAKING;
+        }
+        if (countBySeverity(Severity.WARNING) > 0) {
+            return Severity.WARNING;
+        }
+        return Severity.INFO;
+    }
 }

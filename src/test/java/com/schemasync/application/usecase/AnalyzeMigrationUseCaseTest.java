@@ -54,68 +54,68 @@ class AnalyzeMigrationUseCaseTest {
     // ── execute(UUID) ──────────────────────────────────────────────────────
 
     @Test
-    @DisplayName("execute(UUID) — found migration → returns analysis from parser")
+    @DisplayName("execute(UUID, rowCount) — found migration → returns analysis from parser")
     void executeById_migrationFound_shouldReturnAnalysis() {
         UUID id = UUID.randomUUID();
         Migration migration = buildMigration(id);
         MigrationAnalysis expectedAnalysis = new MigrationAnalysis(id,
-                List.of(new RiskViolation(0, "DROP TABLE orders;", Severity.BREAKING, "desc")));
+                List.of(new RiskViolation(0, "DROP TABLE orders;", Severity.BREAKING, "desc", 10L)));
 
         when(mockRepository.findById(id)).thenReturn(Optional.of(migration));
-        when(mockParser.parse(migration)).thenReturn(expectedAnalysis);
+        when(mockParser.parse(migration, 100L)).thenReturn(expectedAnalysis);
 
-        MigrationAnalysis result = useCase.execute(id);
+        MigrationAnalysis result = useCase.execute(id, 100L);
 
         assertThat(result).isEqualTo(expectedAnalysis);
         assertThat(result.hasBreakingChanges()).isTrue();
         verify(mockRepository).findById(id);
-        verify(mockParser).parse(migration);
+        verify(mockParser).parse(migration, 100L);
     }
 
     @Test
-    @DisplayName("execute(UUID) — migration not found → throws MigrationNotFoundException")
+    @DisplayName("execute(UUID, rowCount) — migration not found → throws MigrationNotFoundException")
     void executeById_notFound_shouldThrowNotFoundException() {
         UUID id = UUID.randomUUID();
         when(mockRepository.findById(id)).thenReturn(Optional.empty());
 
         assertThatExceptionOfType(AnalyzeMigrationUseCase.MigrationNotFoundException.class)
-                .isThrownBy(() -> useCase.execute(id))
+                .isThrownBy(() -> useCase.execute(id, 100L))
                 .withMessageContaining(id.toString());
 
-        verify(mockParser, never()).parse(any());
+        verify(mockParser, never()).parse(any(), anyLong());
     }
 
     @Test
-    @DisplayName("execute(UUID) — null id → throws NullPointerException")
+    @DisplayName("execute(UUID, rowCount) — null id → throws NullPointerException")
     void executeById_nullId_shouldThrowNPE() {
         assertThatNullPointerException()
-                .isThrownBy(() -> useCase.execute((UUID) null));
+                .isThrownBy(() -> useCase.execute((UUID) null, 100L));
     }
 
-    // ── execute(Migration) ─────────────────────────────────────────────────
+    // ── execute(Migration, rowCount) ─────────────────────────────────────────────────
 
     @Test
-    @DisplayName("execute(Migration) — delegates directly to analysis service")
+    @DisplayName("execute(Migration, rowCount) — delegates directly to analysis service")
     void executeMigration_shouldDelegateToAnalysisService() {
         UUID id = UUID.randomUUID();
         Migration migration = buildMigration(id);
         MigrationAnalysis expected = new MigrationAnalysis(id, List.of());
 
-        when(mockParser.parse(migration)).thenReturn(expected);
+        when(mockParser.parse(migration, 100L)).thenReturn(expected);
 
-        MigrationAnalysis result = useCase.execute(migration);
+        MigrationAnalysis result = useCase.execute(migration, 100L);
 
         assertThat(result).isEqualTo(expected);
         assertThat(result.isSafe()).isTrue();
-        verify(mockParser).parse(migration);
+        verify(mockParser).parse(migration, 100L);
         verifyNoInteractions(mockRepository);
     }
 
     @Test
-    @DisplayName("execute(Migration) — null migration → throws NullPointerException")
+    @DisplayName("execute(Migration, rowCount) — null migration → throws NullPointerException")
     void executeMigration_null_shouldThrowNPE() {
         assertThatNullPointerException()
-                .isThrownBy(() -> useCase.execute((Migration) null));
+                .isThrownBy(() -> useCase.execute((Migration) null, 100L));
     }
 
     @Test
@@ -127,7 +127,7 @@ class AnalyzeMigrationUseCaseTest {
         );
 
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> useCase.execute(blankScript))
+                .isThrownBy(() -> useCase.execute(blankScript, 100L))
                 .withMessageContaining("script must not be blank");
     }
 }
